@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据模型 ER · AI Music Companion</title>
+<link rel="stylesheet" href="../prototype/assets/css/font.css">
+<link rel="stylesheet" href="../prototype/assets/css/app.css">
+<link rel="stylesheet" href="assets/doc.css">
+</head>
+<body>
+<div class="doc-shell">
+
+  <header class="doc-top">
+    <div class="doc-brand">
+      <span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="18" r="2.6"/><circle cx="18" cy="15.6" r="2.6"/><path d="M9.6 18V7.2l11-2v10.4"/></svg></span>
+      <b>AI Music Companion · 工程交付物</b>
+    </div>
+    <nav class="doc-nav">
+      <a href="data-model.html" class="is-active">数据模型 ER</a>
+      <a href="api-contract.html">API 契约</a>
+      <a href="../prototype/index.html">页面原型</a>
+    </nav>
+  </header>
+
+  <div class="doc-head">
+    <h1>数据模型与实体关系</h1>
+    <p>
+      对应 PRD 第 8 章。核心原则：乐谱、乐谱版本与练习记录三层分离；每次练习绑定当时使用的版本；
+      AI 结果必须可追溯到模型版本与参数；历史报告不得被后续编辑覆盖。以下为逻辑模型，字段类型按 PostgreSQL 16 约定。
+    </p>
+    <div class="doc-meta">
+      <span class="badge is-accent">23 张表</span>
+      <span class="badge">6 个域</span>
+      <span class="badge">PostgreSQL 16</span>
+      <span class="badge is-ok">版本不可变</span>
+      <span class="badge is-warn">软删 + 异步物理清理</span>
+    </div>
+  </div>
+
+  <section class="doc-sec">
+    <h2><span class="n">01</span>域与实体关系<span class="sub">点击实体可定位到字段定义 · 每个实体标注核心关联</span></h2>
+    <div class="er-canvas" id="canvas">
+      <div class="er-grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section class="doc-sec">
+    <h2><span class="n">02</span>完整关系清单<span class="sub">基数与删除行为</span></h2>
+    <div class="card">
+      <table class="tbl">
+        <thead><tr><th>主表</th><th>关系</th><th>从表</th><th>外键</th><th>删除行为</th></tr></thead>
+        <tbody id="relBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc-sec">
+    <h2><span class="n">03</span>表结构<span class="sub">字段 / 类型 / 约束 / 说明</span></h2>
+    <div class="tbl-cards" id="tblCards"></div>
+  </section>
+
+  <section class="doc-sec">
+    <h2><span class="n">04</span>索引与唯一约束<span class="sub">按查询路径设计，不做全字段索引</span></h2>
+    <div class="grid g2">
+      <div class="card card-pad">
+        <div class="panel-title">唯一约束</div>
+        <div class="col" style="gap:9px" id="uniqList"></div>
+      </div>
+      <div class="card card-pad">
+        <div class="panel-title">主要索引</div>
+        <div class="col" style="gap:9px" id="idxList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-sec">
+    <h2><span class="n">05</span>删除与保留策略</h2>
+    <div class="grid g2">
+      <div class="card">
+        <table class="tbl">
+          <thead><tr><th>对象</th><th>策略</th><th>说明</th></tr></thead>
+          <tbody id="delBody"></tbody>
+        </table>
+      </div>
+      <div class="col" style="gap:12px">
+        <div class="hl-tip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.4"/><circle cx="12" cy="17.4" r=".9" fill="currentColor" stroke="none"/></svg>
+          <span><b>删除曲目不等于删主记录。</b>需要覆盖数据库记录、对象存储原文件、AI 中间结果、缓存与搜索索引、异步任务结果，并在备份保留周期后过期清理。</span>
+        </div>
+        <div class="card card-pad">
+          <div class="panel-title">删除传播链路</div>
+          <div class="fsm" style="border:0; padding:0; background:none; gap:6px">
+            <span class="st">用户发起删除</span><span class="ar">→</span>
+            <span class="st">data_operations 记录 queued</span><span class="ar">→</span>
+            <span class="st">软删标记 deleted_at</span><span class="ar">→</span>
+            <span class="st">异步任务清理对象存储</span><span class="ar">→</span>
+            <span class="st">清理 AI 结果 / 缓存 / 索引</span><span class="ar">→</span>
+            <span class="st">completed + 审计</span>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <div class="panel-title">保留口径</div>
+          <div class="kv"><span class="k">练习报告</span><span class="v">跟随账户，不随乐谱编辑变化</span></div>
+          <div class="kv"><span class="k">练习录音</span><span class="v">默认保留，可单独删除</span></div>
+          <div class="kv"><span class="k">AI 中间结果</span><span class="v">任务完成后 30 天清理</span></div>
+          <div class="kv"><span class="k">备份</span><span class="v">按保留周期过期，政策中披露</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc-sec">
+    <h2><span class="n">06</span>状态机</h2>
+    <div class="grid g2">
+      <div class="card card-pad">
+        <div class="panel-title">乐谱状态 score_status</div>
+        <div class="fsm">
+          <span class="st">待上传</span><span class="ar">→</span>
+          <span class="st">待识别</span><span class="ar">→</span>
+          <span class="st">识别中</span><span class="ar">→</span>
+          <span class="st">待校验</span><span class="ar">→</span>
+          <span class="st">待修正</span><span class="ar">→</span>
+          <span class="st">已确认</span><span class="ar">→</span>
+          <span class="st">已归档</span>
+        </div>
+        <div class="chips">
+          <span class="badge is-danger">识别失败</span>
+          <span class="badge is-danger">格式不支持</span>
+          <span class="badge is-danger">文件损坏</span>
+          <span class="badge is-warn">置信度过低</span>
+          <span class="badge">用户取消</span>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="panel-title">任务状态 task_status</div>
+        <div class="fsm">
+          <span class="st">queued</span><span class="ar">→</span>
+          <span class="st">running</span><span class="ar">→</span>
+          <span class="st">succeeded</span>
+          <span class="ar">|</span><span class="st bad">failed</span>
+          <span class="ar">|</span><span class="st">cancelled</span>
+        </div>
+        <p class="doc-p" style="margin-top:10px">任务需支持进度查询、失败原因、可重试标记、用户取消、幂等键、超时控制与资源清理。</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- 数据：域 / 实体 / 字段 ---------------- */
+const DOMAINS = [
+  {
+    id: 'iam', name: '身份与设置', color: '#a6542a',
+    ents: [
+      { t: 'users', zh: '用户', f: [
+        'id|bigserial|PK|',
+        'email|citext|UNIQUE NOT NULL|登录邮箱',
+        'username|text||显示名',
+        'password_hash|text|NOT NULL|Argon2id，不存明文',
+        'status|text|NOT NULL|active / disabled / pending_deletion',
+        'created_at|timestamptz|NOT NULL|',
+        'updated_at|timestamptz|NOT NULL|',
+        'deleted_at|timestamptz||软删标记'
+      ]},
+      { t: 'user_settings', zh: '用户设置', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users UNIQUE|1:1',
+        'default_instrument|text||默认钢琴',
+        'default_practice_mode|text||M2 起生效',
+        'default_tempo|int||默认播放速度',
+        'audio_input_device|text||麦克风设备',
+        'midi_input_device|text||MIDI 设备',
+        'audio_save_preference|text||always / ask / never',
+        'notification_prefs|jsonb||提示偏好',
+        'privacy_prefs|jsonb||隐私授权快照'
+      ]},
+      { t: 'consent_records', zh: '授权记录', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'consent_type|text|NOT NULL|processing / training / analytics',
+        'consent_version|text|NOT NULL|政策版本号',
+        'granted|boolean|NOT NULL|',
+        'granted_at|timestamptz||',
+        'revoked_at|timestamptz||撤回时间'
+      ]}
+    ]
+  },
+  {
+    id: 'score', name: '曲目与乐谱', color: '#2c6b5b',
+    ents: [
+      { t: 'scores', zh: '曲目', f: [
+        'id|bigserial|PK|核心聚合对象',
+        'user_id|bigint|FK→users|所有者，资源级权限依据',
+        'title|text|NOT NULL|',
+        'composer|text||',
+        'instrument|text|NOT NULL|V1.0 固定 piano',
+        'difficulty|text||用户选择或系统估计',
+        'learning_status|text|NOT NULL|not_started / learning / consolidating / mastered',
+        'status|text|NOT NULL|见乐谱状态机',
+        'description|text||',
+        'created_at|timestamptz|NOT NULL|',
+        'updated_at|timestamptz|NOT NULL|',
+        'archived_at|timestamptz||',
+        'deleted_at|timestamptz||软删标记'
+      ]},
+      { t: 'score_versions', zh: '乐谱版本', f: [
+        'id|bigserial|PK|不可变，只能新增',
+        'score_id|bigint|FK→scores|',
+        'version_number|int|NOT NULL|同一曲目内递增',
+        'version_type|text|NOT NULL|original / ai_initial / user_revision / user_confirmed / edited',
+        'source_type|text|NOT NULL|image / pdf / musicxml / midi / audio',
+        'musicxml_object_key|text||对象存储 key',
+        'midi_object_key|text||',
+        'recognition_model|text||如 omr-piano',
+        'model_version|text||如 v0.9.3',
+        'recognition_confidence|numeric(4,3)||平均置信度',
+        'change_summary|text||改动摘要',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'score_pages', zh: '乐谱页面', f: [
+        'id|bigserial|PK|',
+        'score_version_id|bigint|FK→score_versions|',
+        'page_number|int|NOT NULL|与原始页序一致',
+        'original_image_object_key|text||原始图像 key',
+        'rendered_image_object_key|text||渲染图 key',
+        'page_metadata|jsonb||尺寸 / DPI / 校正参数',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'music_events', zh: '音乐事件', f: [
+        'id|bigserial|PK|',
+        'score_version_id|bigint|FK→score_versions|',
+        'page_number|int|NOT NULL|',
+        'measure_number|int|NOT NULL|小节号，错误定位的锚点',
+        'staff_number|smallint|NOT NULL|1=右手 2=左手',
+        'voice_number|smallint|NOT NULL|',
+        'event_index|int|NOT NULL|小节内序号',
+        'event_type|text|NOT NULL|note / rest / tie / slur',
+        'pitch|char(1)||音名 C–B',
+        'octave|smallint||',
+        'onset|numeric(8,4)|NOT NULL|小节内起始拍',
+        'duration|numeric(8,4)|NOT NULL|时值（拍）',
+        'accidental|smallint||-1 / 0 / 1',
+        'confidence|numeric(4,3)||低于阈值进校验清单',
+        'source_region|jsonb||原图坐标，用于联动高亮'
+      ]},
+      { t: 'score_tags', zh: '曲目标签', f: [
+        'id|bigserial|PK|',
+        'score_id|bigint|FK→scores|',
+        'tag|text|NOT NULL|',
+        'created_at|timestamptz|NOT NULL|'
+      ]}
+    ]
+  },
+  {
+    id: 'ai', name: 'AI 任务与文件', color: '#3a5a86',
+    ents: [
+      { t: 'ai_tasks', zh: 'AI 任务', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'score_id|bigint|FK→scores NULL|建曲目前可为空',
+        'task_type|text|NOT NULL|omr / audio_transcribe / evaluation / export / deletion',
+        'status|text|NOT NULL|queued / running / succeeded / failed / cancelled',
+        'progress|smallint|NOT NULL|0–100',
+        'input_asset_id|bigint|FK→audio_assets NULL|',
+        'model_name|text||',
+        'model_version|text||',
+        'parameters|jsonb||识别参数，必须落库',
+        'error_code|text||',
+        'error_message|text||',
+        'idempotency_key|text|UNIQUE|防重复提交',
+        'started_at|timestamptz||',
+        'finished_at|timestamptz||',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'ai_task_results', zh: '任务结果', f: [
+        'id|bigserial|PK|',
+        'task_id|bigint|FK→ai_tasks|',
+        'result_type|text|NOT NULL|musicxml / midi / report / archive',
+        'result_object_key|text|NOT NULL|',
+        'result_metadata|jsonb||',
+        'confidence|numeric(4,3)||',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'audio_assets', zh: '音频资源', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'score_id|bigint|FK→scores NULL|',
+        'purpose|text|NOT NULL|upload / practice_recording',
+        'storage_object_key|text|NOT NULL|私有桶',
+        'original_filename|text||',
+        'mime_type|text|NOT NULL|',
+        'duration|numeric(10,3)||秒',
+        'sample_rate|int||',
+        'channels|smallint||',
+        'file_size|bigint||',
+        'audio_quality_metadata|jsonb||噪声 / 削波 / 混响评估',
+        'retention_policy|text||keep / delete_after_30d / user_deleted',
+        'created_at|timestamptz|NOT NULL|',
+        'deleted_at|timestamptz||'
+      ]},
+      { t: 'playback_sessions', zh: '播放记录', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'score_id|bigint|FK→scores|',
+        'score_version_id|bigint|FK→score_versions|',
+        'playback_type|text|NOT NULL|full / loop / single_voice',
+        'tempo|int|NOT NULL|',
+        'selected_voices|jsonb||独奏 / 静音状态',
+        'started_at|timestamptz|NOT NULL|',
+        'ended_at|timestamptz||'
+      ]}
+    ]
+  },
+  {
+    id: 'practice', name: '练习与评价', color: '#8a6316',
+    ents: [
+      { t: 'practice_sessions', zh: '练习记录', f: [
+        'id|bigserial|PK|每次练习独立记录',
+        'user_id|bigint|FK→users|',
+        'score_id|bigint|FK→scores|',
+        'score_version_id|bigint|FK→score_versions|NO ACTION 延迟校验，历史可追溯',
+        'input_type|text|NOT NULL|midi / microphone',
+        'practice_mode|text|NOT NULL|free / follow / fix / drill',
+        'target_tempo|int||',
+        'actual_tempo|int||',
+        'started_at|timestamptz|NOT NULL|',
+        'ended_at|timestamptz||',
+        'total_duration|int||秒',
+        'effective_duration|int||去掉停顿的有效时长',
+        'audio_asset_id|bigint|FK→audio_assets NULL|',
+        'status|text|NOT NULL|in_progress / finished / aborted'
+      ]},
+      { t: 'alignment_results', zh: '对齐结果', f: [
+        'id|bigserial|PK|',
+        'practice_session_id|bigint|FK→practice_sessions UNIQUE|1:1',
+        'alignment_method|text|NOT NULL|dtw / online_dtw / viterbi',
+        'alignment_confidence|numeric(4,3)||低置信度则拒绝评分',
+        'result_object_key|text||对齐路径文件',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'performance_reports', zh: '演奏报告', f: [
+        'id|bigserial|PK|',
+        'practice_session_id|bigint|FK→practice_sessions UNIQUE|1:1',
+        'overall_score|numeric(5,2) NULL|0–100；无法可靠评价时为空',
+        'note_accuracy|numeric(5,4)||0–1 比例：音符准确度',
+        'rhythm_accuracy|numeric(5,4)||0–1 比例：节奏准确度',
+        'completeness|numeric(5,4)||0–1 比例：完整度',
+        'tempo_stability|numeric(5,4)||0–1 比例：速度稳定性',
+        'evaluation_confidence|numeric(4,3)||',
+        'evaluation_status|text|NOT NULL|ok / low_quality / insufficient_data',
+        'summary|text||LLM 只做解释，不改分数',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'performance_errors', zh: '错误项', f: [
+        'id|bigserial|PK|',
+        'report_id|bigint|FK→performance_reports|',
+        'score_version_id|bigint|FK→score_versions|NOT NULL，历史定位依据',
+        'measure_number|int|NOT NULL|',
+        'music_event_id|bigint|FK→music_events NULL|',
+        'error_type|text|NOT NULL|wrong_note / missing / extra / rhythm / pause',
+        'expected_pitch|text||',
+        'actual_pitch|text||',
+        'expected_onset|numeric(8,4)||',
+        'actual_onset|numeric(8,4)||',
+        'audio_start_time|numeric(10,3)||跳转播放用',
+        'audio_end_time|numeric(10,3)||',
+        'confidence|numeric(4,3)||',
+        'description|text||'
+      ]}
+    ]
+  },
+  {
+    id: 'profile', name: '学习档案', color: '#6b5b8a',
+    ents: [
+      { t: 'learning_profiles', zh: '学习档案', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users UNIQUE|1:1',
+        'total_practice_seconds|bigint|NOT NULL|可由历史重算',
+        'total_practice_count|int|NOT NULL|',
+        'total_piece_count|int|NOT NULL|',
+        'mastered_piece_count|int|NOT NULL|',
+        'current_streak|int|NOT NULL|连续练习天数',
+        'updated_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'piece_progress', zh: '曲目进度', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'score_id|bigint|FK→scores|UNIQUE(user_id, score_id)',
+        'first_practiced_at|timestamptz||',
+        'last_practiced_at|timestamptz||',
+        'practice_count|int|NOT NULL|',
+        'total_practice_seconds|bigint|NOT NULL|',
+        'best_score|numeric(5,2)||',
+        'latest_score|numeric(5,2)||',
+        'learning_status|text|NOT NULL|',
+        'updated_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'learning_goals', zh: '学习目标', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'goal_type|text|NOT NULL|daily_minutes / weekly_count / piece / measures',
+        'target_value|numeric|NOT NULL|',
+        'period|text||day / week / custom',
+        'start_date|date||',
+        'end_date|date||',
+        'score_id|bigint|FK→scores NULL|曲目级目标',
+        'status|text|NOT NULL|active / done / paused',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'practice_recommendations', zh: '练习建议', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users|',
+        'score_id|bigint|FK→scores|',
+        'source_report_id|bigint|FK→performance_reports NULL|证据来源',
+        'recommendation_type|text|NOT NULL|slow_down / loop_measures / hands_separate / metronome',
+        'target_measures|int[]||薄弱小节',
+        'recommendation_content|text|NOT NULL|只引用真实错误数据',
+        'status|text|NOT NULL|pending / accepted / completed / dismissed',
+        'created_at|timestamptz|NOT NULL|',
+        'completed_at|timestamptz||'
+      ]}
+    ]
+  },
+  {
+    id: 'gov', name: '数据治理', color: '#5c6470',
+    ents: [
+      { t: 'data_operations', zh: '数据操作', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users NULL|SET NULL：账户清理后保留审计',
+        'operation_type|text|NOT NULL|export / delete_piece / delete_recording / delete_account',
+        'target_type|text|NOT NULL|score / audio_asset / account',
+        'target_id|bigint||',
+        'status|text|NOT NULL|queued / running / completed / failed',
+        'requested_at|timestamptz|NOT NULL|',
+        'completed_at|timestamptz||',
+        'result_metadata|jsonb||清理范围与结果'
+      ]},
+      { t: 'audit_logs', zh: '审计日志', f: [
+        'id|bigserial|PK|',
+        'user_id|bigint|FK→users NULL|',
+        'action|text|NOT NULL|login / export / delete / access_denied',
+        'resource_type|text||',
+        'resource_id|bigint||',
+        'request_id|text||链路追踪',
+        'ip_metadata|jsonb||最小必要原则',
+        'created_at|timestamptz|NOT NULL|'
+      ]},
+      { t: 'usage_records', zh: '用量记录', f: [
+        'id|bigserial|PK|仅内部成本与异常监控',
+        'user_id|bigint|FK→users|',
+        'task_id|bigint|FK→ai_tasks NULL|',
+        'usage_type|text|NOT NULL|omr_pages / audio_minutes / storage_mb',
+        'quantity|numeric(12,3)|NOT NULL|',
+        'unit|text|NOT NULL|',
+        'created_at|timestamptz|NOT NULL|不构成任何付费或会员语义'
+      ]}
+    ]
+  }
+];
+
+/* 核心关系（画线） */
+const CORE_REL = [
+  ['users', 'scores', '1:N', '拥有'],
+  ['users', 'user_settings', '1:1', ''],
+  ['users', 'practice_sessions', '1:N', ''],
+  ['users', 'learning_profiles', '1:1', ''],
+  ['scores', 'score_versions', '1:N', '版本不可变'],
+  ['score_versions', 'score_pages', '1:N', ''],
+  ['score_versions', 'music_events', '1:N', ''],
+  ['scores', 'ai_tasks', '1:N', ''],
+  ['ai_tasks', 'ai_task_results', '1:N', ''],
+  ['scores', 'practice_sessions', '1:N', ''],
+  ['practice_sessions', 'performance_reports', '1:1', ''],
+  ['performance_reports', 'performance_errors', '1:N', ''],
+  ['score_versions', 'performance_errors', '1:N', 'NO ACTION 延迟校验'],
+  ['scores', 'piece_progress', '1:1', '']
+];
+
+/* 完整关系清单 */
+const RELATIONS = [
+  ['users', '1:1', 'user_settings', 'user_id', '级联删除'],
+  ['users', '1:N', 'scores', 'user_id', '软删，异步清理'],
+  ['users', '1:N', 'consent_records', 'user_id', '保留审计，不随授权撤回删除'],
+  ['users', '1:1', 'learning_profiles', 'user_id', '级联删除'],
+  ['users', '1:N', 'learning_goals', 'user_id', '级联删除'],
+  ['users', '1:N', 'practice_sessions', 'user_id', '随账户删除'],
+  ['users', '1:N', 'audio_assets', 'user_id', '软删 + 异步清理'],
+  ['users', '1:N', 'data_operations', 'user_id', '保留审计'],
+  ['scores', '1:N', 'score_versions', 'score_id', '随曲目删除'],
+  ['scores', '1:N', 'score_tags', 'score_id', '级联删除'],
+  ['scores', '1:N', 'ai_tasks', 'score_id', '任务结果一并清理'],
+  ['scores', '1:N', 'playback_sessions', 'score_id', '级联删除'],
+  ['scores', '1:N', 'practice_sessions', 'score_id', '随曲目删除'],
+  ['scores', '1:1', 'piece_progress', 'score_id', '随曲目删除'],
+  ['score_versions', '1:N', 'score_pages', 'score_version_id', '级联删除'],
+  ['score_versions', '1:N', 'music_events', 'score_version_id', '级联删除'],
+  ['score_versions', '1:N', 'performance_errors', 'score_version_id', 'NO ACTION 延迟校验：历史报告不可变'],
+  ['ai_tasks', '1:N', 'ai_task_results', 'task_id', '级联删除'],
+  ['practice_sessions', '1:1', 'alignment_results', 'practice_session_id', '级联删除'],
+  ['practice_sessions', '1:1', 'performance_reports', 'practice_session_id', '级联删除'],
+  ['performance_reports', '1:N', 'performance_errors', 'report_id', '级联删除'],
+  ['performance_reports', '1:N', 'practice_recommendations', 'source_report_id', '置空，建议保留'],
+  ['audio_assets', '1:N', 'practice_sessions', 'audio_asset_id', '置空，记录保留']
+];
+
+const UNIQ = [
+  ['users', 'email', '登录唯一'],
+  ['user_settings', 'user_id', '一人一份设置'],
+  ['learning_profiles', 'user_id', '一人一份档案'],
+  ['score_versions', '(score_id, version_number)', '版本号不重复'],
+  ['score_tags', '(score_id, tag)', '标签去重'],
+  ['music_events', '(score_version_id, staff_number, measure_number, event_index)', '事件可定位'],
+  ['ai_tasks', 'idempotency_key', '重复提交防护'],
+  ['alignment_results', 'practice_session_id', '一次练习一份对齐'],
+  ['performance_reports', 'practice_session_id', '一次练习一份报告'],
+  ['piece_progress', '(user_id, score_id)', '曲目进度唯一']
+];
+
+const IDX = [
+  ['scores', '(user_id, deleted_at, updated_at DESC)', '曲目列表默认排序'],
+  ['scores', 'title gin_trgm_ops', '曲名模糊搜索'],
+  ['score_versions', '(score_id, created_at DESC)', '版本时间线'],
+  ['music_events', '(score_version_id, measure_number, onset)', '按小节取事件 / 高亮'],
+  ['ai_tasks', '(user_id, status, created_at DESC)', '任务中心列表'],
+  ['practice_sessions', '(user_id, score_id, started_at DESC)', '练习历史'],
+  ['practice_sessions', '(score_version_id)', '按版本统计'],
+  ['performance_errors', '(report_id, measure_number)', '错误清单'],
+  ['performance_errors', '(score_version_id, measure_number)', '薄弱小节聚合'],
+  ['audio_assets', '(user_id, created_at DESC)', '录音列表与清理扫描'],
+  ['data_operations', '(status, requested_at)', '异步清理调度'],
+  ['audit_logs', '(user_id, created_at DESC)', '安全审计查询']
+];
+
+const DELETE_POLICY = [
+  ['曲目 scores', '软删 + 异步物理清理', 'archived_at 归档不等于删除；deleted_at 后进入清理任务'],
+  ['乐谱版本 score_versions', '随曲目删除', '版本只增不改，作为历史证据保留到曲目被删'],
+  ['练习记录 practice_sessions', '随曲目删除', '不因乐谱编辑而删除，score_version_id 为 NO ACTION（延迟校验）'],
+  ['演奏报告 performance_reports', '随练习删除', '报告内容不可重算覆盖，只能新增'],
+  ['练习录音 audio_assets', '独立删除', '用户可仅删录音，保留分析结果'],
+  ['AI 中间结果 ai_task_results', '任务完成 30 天后清理', '失败任务保留诊断信息 7 天'],
+  ['账户 users', '申请 → 冷静期 → 清理', 'status=pending_deletion，期内可撤回'],
+  ['审计 audit_logs', '按合规周期保留', '注销后保留最小必要字段']
+];
+
+/* ---------------- 渲染 ER ---------------- */
+const relMap = {};
+RELATIONS.forEach(([a, card, b]) => {
+  (relMap[a] = relMap[a] || { out: [], in: [] }).out.push(`${card} → ${b}`);
+  (relMap[b] = relMap[b] || { out: [], in: [] }).in.push(a);
+});
+
+const grid = document.getElementById('grid');
+grid.innerHTML = DOMAINS.map((d, i) => `
+  <div class="er-group is-${(i % 3) + 1}">
+    <div class="er-gt"><span class="dot" style="background:${d.color}"></span>${d.name}</div>
+    ${d.ents.map((e) => {
+      const r = relMap[e.t] || { out: [], in: [] };
+      const rel = r.out.length ? r.out.slice(0, 2).join(' · ') : (r.in.length ? '← ' + r.in.slice(0, 2).join(' · ') : '');
+      return `<div class="ent" data-ent="${e.t}" style="border-left:3px solid ${d.color}22">
+        <span class="pk">PK</span>
+        <b>${e.zh}</b>
+        <span>${e.t}</span>
+        ${rel ? `<div class="ent-rel">${rel}</div>` : ''}
+      </div>`;
+    }).join('')}
+  </div>`).join('');
+
+/* 关系连线（根据布局自动计算） */
+/* 完整关系清单 */
+document.getElementById('relBody').innerHTML = RELATIONS.map(([a, c, b, fk, del]) => `
+  <tr>
+    <td class="mono" style="font-size:11px">${a}</td>
+    <td><span class="badge">${c}</span></td>
+    <td class="mono" style="font-size:11px">${b}</td>
+    <td class="mono" style="font-size:10.5px; color:var(--muted)">${fk}</td>
+    <td class="small muted">${del}</td>
+  </tr>`).join('');
+
+/* 表结构卡片 */
+document.getElementById('tblCards').innerHTML = DOMAINS.map((d) => d.ents.map((e) => {
+  const rows = e.f.map((s) => {
+    const [n, ty, c, note] = s.split('|');
+    return `<tr>
+      <td class="f">${n}</td>
+      <td class="t">${ty}</td>
+      <td class="c">${c || ''}</td>
+      <td class="n">${note || ''}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="tbl-card" id="t-${e.t}">
+    <div class="hd">
+      <b>${e.zh}</b><span class="mono">${e.t}</span>
+      <span class="spacer"></span>
+      <span class="badge" style="border-color:${d.color}44; color:${d.color}">${d.name}</span>
+    </div>
+    <table><thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>
+  </div>`;
+}).join('')).join('');
+
+document.getElementById('uniqList').innerHTML = UNIQ.map(([t, k, w]) => `
+  <div class="row-between" style="gap:10px">
+    <div style="min-width:0">
+      <div class="mono" style="font-size:11px">${t}</div>
+      <div class="tiny muted">${w}</div>
+    </div>
+    <span class="mono tiny" style="color:var(--accent-ink); text-align:right">${k}</span>
+  </div>`).join('');
+
+document.getElementById('idxList').innerHTML = IDX.map(([t, k, w]) => `
+  <div class="row-between" style="gap:10px">
+    <div style="min-width:0">
+      <div class="mono" style="font-size:11px">${t}</div>
+      <div class="tiny muted">${w}</div>
+    </div>
+    <span class="mono tiny" style="color:var(--ink-3); text-align:right">${k}</span>
+  </div>`).join('');
+
+document.getElementById('delBody').innerHTML = DELETE_POLICY.map(([a, b, c]) => `
+  <tr><td class="small strong">${a}</td><td><span class="badge">${b}</span></td><td class="tiny muted">${c}</td></tr>`).join('');
+
+/* 点击实体定位 */
+grid.addEventListener('click', (e) => {
+  const el = e.target.closest('.ent');
+  if (!el) return;
+  document.querySelectorAll('.ent').forEach(x => x.classList.toggle('is-active', x === el));
+  const card = document.getElementById('t-' + el.dataset.ent);
+  if (card) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.style.boxShadow = '0 0 0 3px var(--accent-soft)';
+    setTimeout(() => { card.style.boxShadow = ''; }, 1600);
+  }
+});
+
+window.addEventListener('resize', () => {});
+</script>
+</body>
+</html>

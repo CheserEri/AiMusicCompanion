@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · AI Music Companion</title>
+<link rel="stylesheet" href="assets/css/font.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="shell">
+  <main class="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">欢迎回来 · 星期五</div>
+          <h1 class="page-title">把乐谱变成可以听见的东西</h1>
+          <p class="page-desc">上次你正在校验《G 大调小步舞曲》，还有 2 页识别任务待处理。</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-outline" onclick="location.href='pieces.html'">浏览曲库</button>
+          <button class="btn btn-primary" onclick="location.href='import.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            导入乐谱
+          </button>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); align-items: stretch">
+
+        <!-- 继续上次 -->
+        <section class="card" style="display:flex; overflow:hidden; background:#1b1812; border-color:#241f16; box-shadow:var(--sh-2)">
+          <div style="flex:1; min-width:0; padding:24px 22px 22px; display:flex; flex-direction:column">
+            <div class="row" style="gap:8px; color:#b3a894">
+              <span class="badge" style="background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.12); color:#e0c9ae">继续上次</span>
+              <span class="tiny">今天 09:12 · 自动演奏</span>
+            </div>
+            <div style="margin-top:14px">
+              <div style="font-family:var(--font-serif); font-size:23px; line-height:1.25; color:#f8f2e5">Minuet in G Major</div>
+              <div class="small" style="color:#a99d88; margin-top:3px">G 大调小步舞曲 · C. Petzold · BWV Anh. 114</div>
+            </div>
+            <div class="row" style="gap:18px; margin-top:18px; color:#c8bda8; font-size:12px">
+              <span class="row" style="gap:6px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/></svg>
+                上次停在第 3 小节
+              </span>
+              <span class="row" style="gap:6px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>
+                版本 v4 · 已确认
+              </span>
+            </div>
+            <div class="row" style="gap:9px; margin-top:auto; padding-top:22px">
+              <button class="btn btn-accent" onclick="location.href='score-playback.html'">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5z"/></svg>
+                继续演奏
+              </button>
+              <button class="btn" style="color:#e6dcc9; border-color:rgba(255,255,255,.18)" onclick="location.href='score-verify.html'">回到校验</button>
+              <button class="btn" style="color:#a99d88; margin-left:auto" onclick="location.href='piece-detail.html'">曲目详情</button>
+            </div>
+          </div>
+          <div style="width:44%; min-width:230px; align-self:stretch; background:#f7f1e3; border-left:1px solid #241f16; display:flex; align-items:center; overflow:hidden; position:relative">
+            <div style="width:150%; transform:rotate(-2.4deg); opacity:.85" id="heroScore"></div>
+            <div style="position:absolute; inset:0; box-shadow: inset 0 0 40px rgba(120,96,60,.16)"></div>
+          </div>
+        </section>
+
+        <!-- 概览 -->
+        <section class="col" style="gap:16px">
+          <div class="card card-pad" style="flex:1">
+            <div class="row-between">
+              <h3 style="font-size:13.5px; font-weight:640">待处理任务</h3>
+              <a class="link small" href="import.html">全部任务</a>
+            </div>
+            <div id="taskList" class="col" style="gap:14px; margin-top:14px"></div>
+          </div>
+          <div class="card" style="padding:14px 16px">
+            <div class="row-between">
+              <div class="row" style="gap:9px">
+                <span style="width:28px;height:28px;border-radius:8px;background:var(--warn-soft);color:#8a6316;display:grid;place-items:center">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.4"/><circle cx="12" cy="17.4" r=".9" fill="currentColor" stroke="none"/></svg>
+                </span>
+                <div>
+                  <div class="small strong">《致爱丽丝》有 6 处低置信度</div>
+                  <div class="tiny muted">第 2 页第 9–12 小节需要人工确认</div>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="location.href='score-verify.html'">去校验</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 指标 -->
+      <div class="grid g4 mt-4">
+        <div class="card metric">
+          <div class="metric-label">我的曲目</div>
+          <div class="metric-value">6<span class="unit">首</span></div>
+          <div class="metric-foot">其中 3 首已确认可练习</div>
+        </div>
+        <div class="card metric">
+          <div class="metric-label">待校验乐谱</div>
+          <div class="metric-value">2<span class="unit">首</span></div>
+          <div class="metric-foot"><span class="trend down">1 首</span>识别失败需重新上传</div>
+        </div>
+        <div class="card metric">
+          <div class="metric-label">本周自动演奏</div>
+          <div class="metric-value">48<span class="unit">分钟</span></div>
+          <div class="metric-foot"><span class="trend up">+12 分钟</span> 较上周</div>
+        </div>
+        <div class="card metric">
+          <div class="metric-label">识谱准确度（近 7 天）</div>
+          <div class="metric-value">92<span class="unit">%</span></div>
+          <div class="metric-foot">按用户修正后剩余错误估算</div>
+        </div>
+      </div>
+
+      <div class="grid mt-4" style="grid-template-columns: minmax(0,1.3fr) minmax(0,1fr)">
+        <!-- 最近打开 -->
+        <section class="card">
+          <div class="card-head">
+            <h3>最近打开</h3>
+            <span class="sub">按时间排序</span>
+            <div class="right"><button class="btn btn-sm btn-ghost" onclick="location.href='pieces.html'">查看全部</button></div>
+          </div>
+          <div id="recentList"></div>
+        </section>
+
+        <!-- 从零开始 -->
+        <section class="card" style="background:linear-gradient(180deg,#fffdf7,#f9f4e8)">
+          <div class="card-head" style="border-color:#efe6d3">
+            <h3>开始一首新曲目</h3>
+          </div>
+          <div class="card-body">
+            <div class="col" style="gap:10px">
+              <button class="dropzone" style="padding:20px; text-align:left; display:flex; gap:14px; align-items:center" onclick="location.href='import.html'">
+                <span class="dz-ico" style="margin:0; width:44px; height:44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.6" cy="10" r="1.7"/><path d="m4 17 5-4.6 4 3.4 3-2.6 4 3.8"/></svg></span>
+                <span>
+                  <span class="strong small" style="display:block">上传图片 / PDF 乐谱</span>
+                  <span class="tiny muted">JPG、PNG、PDF · 支持多页自动排序</span>
+                </span>
+              </button>
+              <button class="dropzone" style="padding:20px; text-align:left; display:flex; gap:14px; align-items:center" onclick="AMCApp.toast('V1.0 暂不开放音频转谱（M4 阶段）','warn')">
+                <span class="dz-ico" style="margin:0; width:44px; height:44px; background:#eef1f6; border-color:#d5dfeb; color:#3d5a80"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 12h2l2-5 3 11 3-14 3 12 2-4h3"/></svg></span>
+                <span>
+                  <span class="strong small" style="display:block">上传钢琴录音转谱 <span class="badge" style="margin-left:4px">M4</span></span>
+                  <span class="tiny muted">从音频生成 MIDI / MusicXML 草稿</span>
+                </span>
+              </button>
+              <button class="dropzone" style="padding:20px; text-align:left; display:flex; gap:14px; align-items:center" onclick="AMCApp.toast('已打开 MusicXML 导入（原型演示）')">
+                <span class="dz-ico" style="margin:0; width:44px; height:44px; background:#e9f0ec; border-color:#cfe0d8; color:#2c6b5b"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></span>
+                <span>
+                  <span class="strong small" style="display:block">导入 MusicXML / MIDI</span>
+                  <span class="tiny muted">已有数字乐谱可直接进入演奏</span>
+                </span>
+              </button>
+            </div>
+            <div class="hl-tip is-muted mt-4">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>
+              <span>V1.0 仅支持钢琴独奏五线谱；自动演奏用于发现识别错误，不能替代原图确认。</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/mock-data.js"></script>
+<script src="assets/js/score-engine.js"></script>
+<script>
+AMCApp.mountShell({ page: 'home', crumb: [{ text: '首页' }] });
+
+/* hero 缩略乐谱 */
+Score.render(document.getElementById('heroScore'), AMC.score, { perSystem: 4 });
+
+/* 任务列表 */
+const tasks = AMC.tasks.slice(0, 3);
+document.getElementById('taskList').innerHTML = tasks.map(t => {
+  const failed = t.status === 'failed';
+  const queued = t.status === 'queued';
+  return `<div>
+    <div class="row-between" style="margin-bottom:6px">
+      <div class="row" style="gap:7px; min-width:0">
+        <span class="badge ${failed ? 'is-danger' : queued ? '' : 'is-ok is-live'}">
+          ${failed ? '识别失败' : queued ? '排队中' : '识别中'}
+        </span>
+        <span class="small truncate">${t.zh}</span>
+      </div>
+      <span class="tiny muted nowrap">${failed ? t.errorCode : t.status === 'running' ? t.progress + '%' : t.eta}</span>
+    </div>
+    ${failed ? `
+      <div class="tiny" style="color:var(--danger); margin-bottom:7px">${t.error}</div>
+      <button class="btn btn-sm btn-outline" onclick="AMCApp.toast('已重新提交识别任务（原型演示）')">重新识别</button>
+    ` : `
+      <div class="progress${queued ? '' : ' is-accent'}"><i style="width:${queued ? 0 : t.progress}%"></i></div>
+      <div class="row-between" style="margin-top:6px">
+        <span class="tiny muted">${t.pages} 页 · 已完成 ${t.donePages} 页</span>
+        ${t.status === 'running' ? `<a class="link tiny" href="score-verify.html">先校验已完成页</a>` : `<span class="tiny muted">${t.eta}</span>`}
+      </div>
+    `}
+  </div>`;
+}).join('');
+
+/* 最近打开 */
+document.getElementById('recentList').innerHTML = AMC.recentOpens.map((r, i) => `
+  <div class="row" style="gap:14px; padding:13px 18px; border-bottom:1px solid var(--line); cursor:pointer"
+       onclick="location.href='${r.pieceId === 'pc_1001' ? 'piece-detail.html' : 'pieces.html'}'">
+    <div style="width:66px; height:46px; border-radius:6px; overflow:hidden; border:1px solid var(--line); background:#fffdf7; display:grid; place-items:center">
+      <div style="width:132%; opacity:.62">${AMCApp.staffThumb(i + 21)}</div>
+    </div>
+    <div style="min-width:0; flex:1">
+      <div class="serif" style="font-size:14px">${r.title}</div>
+      <div class="tiny muted truncate">${r.zh} · ${r.action}</div>
+    </div>
+    <span class="tiny muted nowrap">${r.at}</span>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.7"><path d="m9.5 6 6 6-6 6"/></svg>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

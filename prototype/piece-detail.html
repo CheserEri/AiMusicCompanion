@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>曲目详情 · AI Music Companion</title>
+<link rel="stylesheet" href="assets/css/font.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="shell">
+  <main class="main">
+    <div class="page">
+
+      <div class="crumb mb-3" style="font-size:12.5px">
+        <a href="pieces.html" class="muted">我的曲目</a><span class="sep">/</span><b>Minuet in G Major</b>
+      </div>
+
+      <div class="row-between mb-4" style="align-items:flex-start; gap:20px; flex-wrap:wrap">
+        <div>
+          <h1 class="page-title" style="font-size:26px; font-family:var(--font-serif); font-weight:600">Minuet in G Major</h1>
+          <p class="page-desc">G 大调小步舞曲 · C. Petzold（旧传 J. S. Bach）· BWV Anh. 114</p>
+          <div class="chip-row mt-3">
+            <span class="badge is-ok"><span class="dot"></span>已确认 · v4</span>
+            <span class="badge">钢琴</span>
+            <span class="badge">初级</span>
+            <span class="badge is-accent">学习中</span>
+            <span class="badge">8 小节 · 2 页</span>
+          </div>
+        </div>
+        <div class="row" style="gap:9px">
+          <button class="btn btn-outline" onclick="location.href='score-editor.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m14 6 4 4"/></svg>
+            编辑乐谱
+          </button>
+          <button class="btn btn-outline" onclick="location.href='score-verify.html'">对照原图</button>
+          <button class="btn btn-primary" onclick="location.href='score-playback.html'">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+            自动演奏
+          </button>
+        </div>
+      </div>
+
+      <div class="tabs mb-4" id="tabs">
+        <button class="tab is-active" data-tab="score">乐谱</button>
+        <button class="tab" data-tab="playback">自动演奏</button>
+        <button class="tab" data-tab="practice">练习 <span class="badge">M2</span></button>
+        <button class="tab" data-tab="report">评价报告 <span class="badge">M3</span></button>
+        <button class="tab" data-tab="history">学习记录</button>
+        <button class="tab" data-tab="versions">版本管理 <span class="badge">4</span></button>
+      </div>
+
+      <!-- 乐谱 -->
+      <div data-pane="score">
+        <div class="grid" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items:start">
+          <section class="card" style="overflow:hidden">
+            <div class="card-head">
+              <h3>当前乐谱 · v4</h3>
+              <span class="sub">用户确认版本</span>
+              <div class="right">
+                <button class="btn btn-sm btn-outline" onclick="location.href='score-playback.html'">在此页试听</button>
+                <button class="btn btn-sm btn-outline" onclick="AMCApp.toast('已导出 MusicXML（原型演示）')">导出</button>
+              </div>
+            </div>
+            <div style="padding:14px; background:#f6f1e4">
+              <div class="sheet">
+                <div class="sheet-title">
+                  <div class="t">Minuet in G Major</div>
+                  <div class="c">C. Petzold · BWV Anh. 114</div>
+                </div>
+                <div id="scoreHost"></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="col" style="gap:14px">
+            <section class="card card-pad">
+              <div class="panel-title">曲目信息</div>
+              <div class="kv"><span class="k">调号 / 拍号</span><span class="v">G 大调 · 3/4</span></div>
+              <div class="kv"><span class="k">速度标记</span><span class="v">Andante · 96 BPM</span></div>
+              <div class="kv"><span class="k">小节 / 音符</span><span class="v">8 / 47</span></div>
+              <div class="kv"><span class="k">原始页面</span><span class="v">2 页</span></div>
+              <div class="kv"><span class="k">创建时间</span><span class="v">12-17 20:55</span></div>
+              <div class="kv"><span class="k">最近修改</span><span class="v">12-17 21:40</span></div>
+              <div class="chip-row mt-3">
+                <span class="chip">巴洛克</span><span class="chip">入门</span>
+                <button class="chip" onclick="AMCApp.toast('添加标签（原型演示）')">+ 标签</button>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h3>原始资源</h3></div>
+              <div class="card-body col" style="gap:10px">
+                <div class="file-item" style="grid-template-columns:34px minmax(0,1fr) auto">
+                  <div class="file-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.6" cy="10" r="1.7"/><path d="m4 17 5-4.6 4 3.4 3-2.6 4 3.8"/></svg></div>
+                  <span><span class="small">minuet_p1.jpg</span><br><span class="tiny muted">第 1 页 · 2.4 MB · 2026-12-17</span></span>
+                  <button class="mini-btn" onclick="AMCApp.toast('已下载原始文件')">下载</button>
+                </div>
+                <div class="file-item" style="grid-template-columns:34px minmax(0,1fr) auto">
+                  <div class="file-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.6" cy="10" r="1.7"/><path d="m4 17 5-4.6 4 3.4 3-2.6 4 3.8"/></svg></div>
+                  <span><span class="small">minuet_p2.jpg</span><br><span class="tiny muted">第 2 页 · 2.6 MB · 2026-12-17</span></span>
+                  <button class="mini-btn" onclick="AMCApp.toast('已下载原始文件')">下载</button>
+                </div>
+                <p class="hint">原始文件与识别结果分开保存，编辑乐谱不会修改原始图片。</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自动演奏 -->
+      <div data-pane="playback" style="display:none">
+        <div class="grid" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items:start">
+          <section class="card" style="overflow:hidden">
+            <div class="card-head"><h3>快速试听</h3><div class="right"><a class="link small" href="score-playback.html">打开完整演奏页</a></div></div>
+            <div style="padding:14px; background:#f6f1e4">
+              <div class="sheet"><div id="scoreHost2"></div></div>
+            </div>
+            <div class="card-foot">
+              <button class="play-mini" id="miniPlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+              <div class="bar-slot"><div class="timeline" id="miniTimeline"><div class="rail"></div><div class="fill" id="miniFill"></div></div></div>
+              <span class="time-code" id="miniTime">00:00 / 00:15</span>
+            </div>
+          </section>
+          <section class="card card-pad">
+            <div class="panel-title">演奏说明</div>
+            <p class="small" style="color:var(--ink-3)">
+              自动演奏由识别后的 MusicXML 生成 MIDI 音源播放，用于检查音高、节奏与声部是否与原谱一致。
+              它不能证明识别正确，仍需对照原图逐小节确认。
+            </p>
+            <div class="divider"></div>
+            <div class="kv"><span class="k">演奏音色</span><span class="v">Grand Piano</span></div>
+            <div class="kv"><span class="k">当前速度</span><span class="v">96 BPM（100%）</span></div>
+            <div class="kv"><span class="k">声部</span><span class="v">右手 + 左手</span></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 练习 M2 -->
+      <div data-pane="practice" style="display:none">
+        <section class="card">
+          <div class="empty" style="padding:52px 20px">
+            <div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg></div>
+            <h4>跟谱练习将在 M2 阶段开放</h4>
+            <p>届时可以通过麦克风或 MIDI 键盘演奏，系统会把演奏与当前乐谱版本对齐，实时高亮当前小节并标记错音、漏音与节奏偏差。</p>
+            <div class="chip-row" style="justify-content:center">
+              <span class="chip">跟谱练习</span><span class="chip">纠错练习</span><span class="chip">专项练习</span>
+            </div>
+            <button class="btn btn-outline mt-4" onclick="AMCApp.toast('已记录你的关注，M2 开放后会通知你')">我想先练这首</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 报告 M3 -->
+      <div data-pane="report" style="display:none">
+        <section class="card">
+          <div class="empty" style="padding:52px 20px">
+            <div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19h16"/><path d="M7 16V9"/><path d="M12 16V5"/><path d="M17 16v-4"/></svg></div>
+            <h4>还没有可评价的演奏</h4>
+            <p>演奏评价需要至少一次完整的跟谱练习记录（M3 阶段开放）。系统会给出音符准确度、节奏准确度、完整度与速度稳定性四项客观指标，并支持点击错误跳转到对应小节。</p>
+            <div class="hl-tip is-muted" style="max-width:520px; margin:0 auto">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>
+              <span>录音质量不足或无法可靠对齐时，系统会明确返回「本次无法准确评价」，而不会给出虚假分数。</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 学习记录 -->
+      <div data-pane="history" style="display:none">
+        <div class="grid" style="grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); align-items:start">
+          <section class="card">
+            <div class="card-head"><h3>练习历史</h3><div class="right"><span class="badge">0 条</span></div></div>
+            <div class="empty" style="padding:34px 20px">
+              <h4>暂无练习记录</h4>
+              <p>M2 开放后，每次练习都会生成独立记录，包含练习时长、输入方式、使用的乐谱版本与评价结果。</p>
+            </div>
+          </section>
+          <section class="card card-pad">
+            <div class="panel-title">曲目档案</div>
+            <div class="kv"><span class="k">首次练习</span><span class="v">—</span></div>
+            <div class="kv"><span class="k">最近练习</span><span class="v">—</span></div>
+            <div class="kv"><span class="k">累计次数</span><span class="v">0</span></div>
+            <div class="kv"><span class="k">最好成绩</span><span class="v">—</span></div>
+            <div class="kv"><span class="k">薄弱小节</span><span class="v">—</span></div>
+            <div class="hl-tip is-muted mt-3">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>
+              <span>练习次数较少时，系统不会输出长期薄弱点结论。</span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 版本管理 -->
+      <div data-pane="versions" style="display:none">
+        <div class="grid" style="grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); align-items:start">
+          <section class="card">
+            <div class="card-head">
+              <h3>乐谱版本</h3>
+              <span class="sub">修改乐谱不会覆盖历史版本与历史记录</span>
+            </div>
+            <div class="card-body" id="verList"></div>
+          </section>
+          <div class="col" style="gap:14px">
+            <section class="card card-pad">
+              <div class="panel-title">版本原则</div>
+              <p class="small" style="color:var(--ink-3)">
+                每个版本记录创建时间、来源、识别模型版本、参数与改动摘要。练习记录会绑定当时使用的版本 ID，保证历史评价可追溯。
+              </p>
+              <div class="divider"></div>
+              <div class="kv"><span class="k">模型</span><span class="v mono small">omr-piano v0.9.3</span></div>
+              <div class="kv"><span class="k">识别参数</span><span class="v mono small">th=0.75</span></div>
+              <div class="kv"><span class="k">当前版本</span><span class="v">v4</span></div>
+            </section>
+            <section class="card card-pad">
+              <div class="panel-title">操作</div>
+              <button class="btn btn-outline btn-block btn-sm mb-3" onclick="AMCApp.toast('已导出 MusicXML（v4）')">导出当前版本 MusicXML</button>
+              <button class="btn btn-outline btn-block btn-sm mb-3" onclick="AMCApp.toast('已导出 MIDI（v4）')">导出 MIDI</button>
+              <button class="btn btn-danger-ghost btn-block btn-sm" onclick="AMCApp.confirm({title:'删除这首歌？',desc:'将删除原始文件、全部版本与关联记录，操作不可撤销。',okText:'删除',danger:true,onOk:()=>AMCApp.toast('已提交删除任务','warn')})">删除曲目及全部数据</button>
+            </section>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/mock-data.js"></script>
+<script src="assets/js/score-engine.js"></script>
+<script>
+AMCApp.mountShell({
+  page: 'pieces',
+  crumb: [{ text: '我的曲目', href: 'pieces.html' }, { text: 'Minuet in G Major' }]
+});
+
+/* 乐谱 */
+Score.render(document.getElementById('scoreHost'), AMC.score, { perSystem: 4 });
+const view2 = Score.render(document.getElementById('scoreHost2'), AMC.score, { perSystem: 4 });
+
+/* tabs */
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const t = e.target.closest('.tab');
+  if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('is-active', x === t));
+  document.querySelectorAll('[data-pane]').forEach(p => { p.style.display = p.dataset.pane === t.dataset.tab ? '' : 'none'; });
+});
+
+/* 版本列表 */
+document.getElementById('verList').innerHTML = AMC.versions.map((v, i) => `
+  <div class="ver-line">
+    <div class="ver-item">
+      <span class="ver-node ${v.current ? 'is-current' : ''}"></span>
+      <div style="flex:1; min-width:0">
+        <div class="row" style="gap:8px">
+          <b class="small">v${v.n} · ${v.type}</b>
+          ${v.current ? '<span class="badge is-accent">当前使用</span>' : ''}
+        </div>
+        <div class="tiny muted mt-2">${v.changes}</div>
+        <div class="tiny muted" style="margin-top:3px">
+          ${v.at} · 来源 ${v.source} · 模型 ${v.model} ${v.confidence ? `· 置信度 ${v.confidence}` : ''}
+        </div>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="mini-btn" onclick="AMCApp.toast('已切换到 v${v.n} 预览（原型演示）')">预览</button>
+        ${v.current ? '' : `<button class="mini-btn" onclick="AMCApp.confirm({title:'回滚到 v${v.n}？',desc:'将基于 v${v.n} 创建一个新版本，历史练习记录不受影响。',okText:'创建回滚版本',onOk:()=>AMCApp.toast('已基于 v${v.n} 创建新版本')})">回滚</button>`}
+      </div>
+    </div>
+  </div>`).join('');
+
+/* 迷你播放 */
+const miniPlayer = Score.Player(document.getElementById('scoreHost2'), AMC.score, view2, { sound: true });
+const miniPlay = document.getElementById('miniPlay');
+miniPlay.onclick = () => miniPlayer.state.playing ? miniPlayer.pause() : miniPlayer.play();
+miniPlayer.on('state', (on) => {
+  miniPlay.innerHTML = on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+});
+miniPlayer.on('time', (t) => {
+  const r = t.total ? t.t / t.total : 0;
+  document.getElementById('miniFill').style.width = (r * 100) + '%';
+  document.getElementById('miniTime').textContent = `${AMCApp.fmt.mmss(t.t)} / ${AMCApp.fmt.mmss(t.total)}`;
+});
+document.getElementById('miniTimeline').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  miniPlayer.seekRatio((e.clientX - r.left) / r.width);
+};
+</script>
+</body>
+</html>

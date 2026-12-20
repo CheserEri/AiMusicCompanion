@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自动演奏 · AI Music Companion</title>
+<link rel="stylesheet" href="assets/css/font.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="shell">
+  <main class="main">
+    <div class="page page-wide">
+
+      <div class="page-head" style="margin-bottom:14px">
+        <div>
+          <div class="crumb" style="margin-bottom:6px">
+            <a href="pieces.html" class="muted" style="font-size:12.5px">我的曲目</a>
+            <span class="sep">/</span>
+            <a href="piece-detail.html" class="muted" style="font-size:12.5px">Minuet in G Major</a>
+            <span class="sep">/</span>
+            <b style="font-size:12.5px">自动演奏</b>
+          </div>
+          <h1 class="page-title" style="font-size:22px">自动演奏</h1>
+          <p class="page-desc">用 MIDI 合成试听识别结果。自动演奏只能帮你发现错误，不能证明识别一定正确。</p>
+        </div>
+        <div class="page-head-actions">
+          <span class="badge is-ok"><span class="dot"></span>版本 v4 · 已确认</span>
+          <button class="btn btn-outline" onclick="location.href='score-verify.html'">对照原图校验</button>
+          <button class="btn btn-primary" onclick="location.href='score-editor.html'">编辑乐谱</button>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns: minmax(0,1fr) 296px; gap:14px; align-items:start">
+
+        <section class="card" style="overflow:hidden">
+          <div class="card-head">
+            <h3>乐谱</h3>
+            <span class="sub">第 1 页 / 共 2 页</span>
+            <div class="right">
+              <div class="btn-group" id="pageSwitch">
+                <button class="is-active" data-p="1">P1</button>
+                <button data-p="2">P2</button>
+              </div>
+              <button class="icon-btn" id="zoomOut" title="缩小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.4 11h5.2"/></svg></button>
+              <button class="icon-btn" id="zoomIn" title="放大"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8.4v5.2M8.4 11h5.2"/></svg></button>
+            </div>
+          </div>
+          <div style="padding:14px; background:#f6f1e4">
+            <div class="sheet" id="sheetWrap" style="transform-origin: top center; transition: transform .18s">
+              <div class="sheet-title">
+                <div class="t">Minuet in G Major</div>
+                <div class="c">C. Petzold · BWV Anh. 114 · Andante</div>
+              </div>
+              <div id="scoreHost"></div>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span class="badge">点击任意小节即可从该处开始</span>
+            <span class="badge is-info" id="playInfo">未播放</span>
+            <div class="spacer"></div>
+            <span class="tiny muted">播放位置：第 1 小节</span>
+          </div>
+        </section>
+
+        <aside class="col" style="gap:12px">
+          <section class="card">
+            <div class="card-head"><h3>播放设置</h3></div>
+            <div class="card-body col" style="gap:16px">
+              <div class="field">
+                <div class="row-between">
+                  <label class="label">速度</label>
+                  <span class="small strong mono" id="bpmVal">96 BPM</span>
+                </div>
+                <input type="range" id="tempoRange" min="48" max="144" value="96" step="2">
+                <div class="seg mt-2" id="speedSeg">
+                  <button data-r="0.5">50%</button>
+                  <button data-r="0.75">75%</button>
+                  <button data-r="1" class="is-active">100%</button>
+                  <button data-r="1.25">125%</button>
+                </div>
+                <span class="hint">降速练习建议从 60–75% 开始。</span>
+              </div>
+              <div class="field">
+                <label class="label">音色</label>
+                <select class="select" id="timbre">
+                  <option value="piano">Grand Piano（采样近似）</option>
+                  <option value="epiano">Electric Piano</option>
+                  <option value="harpsichord">Harpsichord</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="row-between">
+                  <label class="label">音量</label>
+                  <span class="tiny muted mono" id="volVal">70%</span>
+                </div>
+                <input type="range" id="volume" min="0" max="100" value="70">
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h3>声部</h3><div class="right"><span class="badge" id="soloTag">全部</span></div></div>
+            <div class="card-body col" style="gap:10px">
+              <div class="voice-row" data-staff="treble">
+                <span class="voice-dot" style="background:var(--accent)"></span>
+                <span class="small" style="flex:1">右手（高音谱表）</span>
+                <button class="mini-btn" data-solo="treble">S</button>
+                <button class="mini-btn" data-mute="treble">M</button>
+              </div>
+              <div class="voice-row" data-staff="bass">
+                <span class="voice-dot" style="background:var(--teal)"></span>
+                <span class="small" style="flex:1">左手（低音谱表）</span>
+                <button class="mini-btn" data-solo="bass">S</button>
+                <button class="mini-btn" data-mute="bass">M</button>
+              </div>
+              <p class="hint">S = 单独演奏该声部，M = 静音该声部。分手练习时可只保留一只手。</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h3>循环</h3>
+              <div class="right">
+                <label class="switch"><input type="checkbox" id="loopSwitch"><span></span></label>
+              </div>
+            </div>
+            <div class="card-body" id="loopBody" style="opacity:.5; pointer-events:none">
+              <div class="row" style="gap:8px">
+                <div class="field" style="flex:1">
+                  <label class="label">起始小节</label>
+                  <select class="select" id="loopFrom"></select>
+                </div>
+                <div class="field" style="flex:1">
+                  <label class="label">结束小节</label>
+                  <select class="select" id="loopTo"></select>
+                </div>
+              </div>
+              <div class="hl-tip is-muted mt-3">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 12h6"/></svg>
+                <span>循环范围会立即应用到播放。练习薄弱小节时建议 2–4 小节一组。</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card card-pad" style="background:linear-gradient(180deg,#fffdf7,#f8f3e6)">
+            <div class="panel-title">演奏信息</div>
+            <div class="kv"><span class="k">调号</span><span class="v">G 大调（1 ♯）</span></div>
+            <div class="kv"><span class="k">拍号</span><span class="v">3 / 4</span></div>
+            <div class="kv"><span class="k">总小节</span><span class="v">8</span></div>
+            <div class="kv"><span class="k">时长</span><span class="v mono" id="totalDur">00:15</span></div>
+            <div class="kv"><span class="k">乐谱版本</span><span class="v">v4（已确认）</span></div>
+          </section>
+        </aside>
+      </div>
+
+      <div class="playbar" style="position:sticky; bottom:16px; z-index:20; margin-top:16px">
+        <button class="play-btn" id="playBtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <button class="play-mini" id="prevBtn" title="上一小节"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5.5v13L9 12z"/><rect x="5" y="5.5" width="2.2" height="13" rx="1"/></svg></button>
+        <button class="play-mini" id="nextBtn" title="下一小节"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.5v13L15 12z"/><rect x="16.8" y="5.5" width="2.2" height="13" rx="1"/></svg></button>
+        <button class="play-mini" id="stopBtn" title="停止"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg></button>
+        <div class="bar-slot">
+          <div class="timeline" id="timeline">
+            <div class="rail"></div><div class="fill" id="fill"></div><div class="head" id="headDot"></div>
+          </div>
+        </div>
+        <span class="time-code" id="timeCode">00:00 / 00:15</span>
+        <span class="badge" id="posBadge">第 1 小节</span>
+        <button class="play-mini" id="muteAll" title="静音输出" style="width:28px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9.5h3L12 5v14L7 14.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+        </button>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/mock-data.js"></script>
+<script src="assets/js/score-engine.js"></script>
+<script>
+AMCApp.mountShell({
+  page: 'pieces',
+  crumb: [{ text: '我的曲目', href: 'pieces.html' }, { text: 'Minuet in G Major', href: 'piece-detail.html' }, { text: '自动演奏' }]
+});
+
+const model = AMC.score;
+const host = document.getElementById('scoreHost');
+const view = Score.render(host, model, { perSystem: 4 });
+const player = Score.Player(host, model, view, { sound: true });
+
+const fill = document.getElementById('fill');
+const headDot = document.getElementById('headDot');
+const timeCode = document.getElementById('timeCode');
+const posBadge = document.getElementById('posBadge');
+const playBtn = document.getElementById('playBtn');
+const bpmVal = document.getElementById('bpmVal');
+
+let curMeasure = 1;
+
+function setPlayUI(on) {
+  playBtn.classList.toggle('is-playing', on);
+  playBtn.innerHTML = on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  document.getElementById('playInfo').textContent = on ? '正在演奏' : '已暂停';
+}
+player.on('state', setPlayUI);
+player.on('time', (t) => {
+  const r = t.total ? t.t / t.total : 0;
+  fill.style.width = (r * 100) + '%';
+  headDot.style.left = (r * 100) + '%';
+  timeCode.textContent = `${AMCApp.fmt.mmss(t.t)} / ${AMCApp.fmt.mmss(t.total)}`;
+  document.getElementById('totalDur').textContent = AMCApp.fmt.mmss(t.total);
+});
+player.on('measure', (mn) => {
+  if (!mn) return;
+  curMeasure = mn;
+  posBadge.textContent = `第 ${mn} 小节`;
+  document.querySelectorAll('.playbar + *').forEach(() => {});
+  document.querySelector('.card-foot .tiny.muted').textContent = `播放位置：第 ${mn} 小节`;
+});
+player.on('ended', () => AMCApp.toast('演奏结束'));
+
+playBtn.onclick = () => player.state.playing ? player.pause() : player.play();
+document.getElementById('stopBtn').onclick = () => player.stop();
+document.getElementById('prevBtn').onclick = () => player.seekMeasure(Math.max(1, curMeasure - 1));
+document.getElementById('nextBtn').onclick = () => player.seekMeasure(Math.min(8, curMeasure + 1));
+document.getElementById('timeline').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  player.seekRatio((e.clientX - r.left) / r.width);
+};
+
+/* 点击小节跳转 */
+host.addEventListener('click', (e) => {
+  const r = e.target.closest('[data-m]');
+  if (!r) return;
+  player.seekMeasure(+r.dataset.m);
+  AMCApp.toast(`从第 ${r.dataset.m} 小节开始`);
+});
+
+/* 速度 */
+const baseTempo = model.tempo;
+const tempoRange = document.getElementById('tempoRange');
+function applyTempo(bpm) {
+  bpm = Math.max(48, Math.min(144, Math.round(bpm)));
+  tempoRange.value = bpm;
+  bpmVal.textContent = `${bpm} BPM`;
+  player.setTempo(bpm);
+  const ratio = bpm / baseTempo;
+  document.querySelectorAll('#speedSeg button').forEach(b => {
+    b.classList.toggle('is-active', Math.abs(parseFloat(b.dataset.r) - ratio) < 0.02);
+  });
+}
+tempoRange.addEventListener('input', (e) => applyTempo(+e.target.value));
+document.getElementById('speedSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-r]');
+  if (b) applyTempo(baseTempo * parseFloat(b.dataset.r));
+});
+
+/* 音色与音量 */
+document.getElementById('timbre').addEventListener('change', (e) => {
+  Score.Sound.setTimbre(e.target.value);
+  AMCApp.toast('已切换音色');
+});
+const volume = document.getElementById('volume');
+volume.addEventListener('input', (e) => {
+  Score.Sound.setVolume(e.target.value / 100);
+  document.getElementById('volVal').textContent = e.target.value + '%';
+});
+
+/* 声部 */
+function repaint() {
+  player.seekBeat(player.state.t * player.state.tempo / 60);
+}
+document.querySelectorAll('[data-solo]').forEach(b => {
+  b.onclick = () => {
+    const staff = b.dataset.solo;
+    const on = player.state.solo === staff;
+    player.state.solo = on ? null : staff;
+    document.querySelectorAll('[data-solo]').forEach(x => x.classList.toggle('is-active', !on && x.dataset.solo === staff));
+    document.getElementById('soloTag').textContent = on ? '全部' : (staff === 'treble' ? '仅右手' : '仅左手');
+    repaint();
+  };
+});
+document.querySelectorAll('[data-mute]').forEach(b => {
+  b.onclick = () => {
+    const staff = b.dataset.mute;
+    player.state.muted[staff] = !player.state.muted[staff];
+    b.classList.toggle('is-active', player.state.muted[staff]);
+    repaint();
+  };
+});
+
+/* 循环 */
+const fromSel = document.getElementById('loopFrom');
+const toSel = document.getElementById('loopTo');
+fromSel.innerHTML = model.measures.map(m => `<option value="${m.n}">第 ${m.n} 小节</option>`).join('');
+toSel.innerHTML = model.measures.map(m => `<option value="${m.n}"${m.n === 3 ? ' selected' : ''}>第 ${m.n} 小节</option>`).join('');
+fromSel.value = '3';
+
+function applyLoop() {
+  const on = document.getElementById('loopSwitch').checked;
+  document.getElementById('loopBody').style.opacity = on ? 1 : 0.5;
+  document.getElementById('loopBody').style.pointerEvents = on ? 'auto' : 'none';
+  if (!on) { player.state.loopFrom = null; player.state.loopTo = null; return; }
+  const a = +fromSel.value, b = Math.max(+fromSel.value, +toSel.value);
+  const startBeat = view.notes.filter(n => n.m < a).reduce((acc, n) => Math.max(acc, n.start + n.dur), 0);
+  const endBeat = view.notes.filter(n => n.m <= b).reduce((acc, n) => Math.max(acc, n.start + n.dur), 0);
+  player.state.loopFrom = startBeat * 60 / player.state.tempo;
+  player.state.loopTo = endBeat * 60 / player.state.tempo;
+}
+document.getElementById('loopSwitch').onchange = (e) => {
+  applyLoop();
+  if (e.target.checked) AMCApp.toast(`已开启循环：第 ${fromSel.value}–${toSel.value} 小节`);
+};
+fromSel.onchange = applyLoop;
+toSel.onchange = applyLoop;
+document.getElementById('muteAll').onclick = (e) => {
+  const muted = player.state.sound;
+  player.state.sound = !muted;
+  e.currentTarget.classList.toggle('is-active', !muted);
+  AMCApp.toast(muted ? '已静音' : '已恢复声音');
+};
+
+/* 缩放与翻页 */
+let zoom = 1;
+document.getElementById('zoomIn').onclick = () => { zoom = Math.min(1.4, zoom + 0.1); document.getElementById('sheetWrap').style.transform = `scale(${zoom})`; };
+document.getElementById('zoomOut').onclick = () => { zoom = Math.max(0.8, zoom - 0.1); document.getElementById('sheetWrap').style.transform = `scale(${zoom})`; };
+document.getElementById('pageSwitch').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  document.querySelectorAll('#pageSwitch button').forEach(x => x.classList.toggle('is-active', x === b));
+  AMCApp.toast(`已切换到第 ${b.dataset.p} 页`);
+});
+
+setTimeout(() => {
+  document.getElementById('totalDur').textContent = AMCApp.fmt.mmss(player.dur());
+  timeCode.textContent = `00:00 / ${AMCApp.fmt.mmss(player.dur())}`;
+}, 100);
+</script>
+</body>
+</html>

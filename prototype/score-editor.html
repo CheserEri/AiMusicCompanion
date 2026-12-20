@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乐谱编辑 · AI Music Companion</title>
+<link rel="stylesheet" href="assets/css/font.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="shell">
+  <main class="main">
+    <div class="page page-wide">
+
+      <div class="page-head" style="margin-bottom:14px">
+        <div>
+          <div class="crumb" style="margin-bottom:6px">
+            <a href="pieces.html" class="muted" style="font-size:12.5px">我的曲目</a>
+            <span class="sep">/</span>
+            <a href="piece-detail.html" class="muted" style="font-size:12.5px">Minuet in G Major</a>
+            <span class="sep">/</span>
+            <b style="font-size:12.5px">编辑乐谱</b>
+          </div>
+          <h1 class="page-title" style="font-size:22px">乐谱编辑</h1>
+          <p class="page-desc">点击音符修改音高、时值与记号。修改会生成新版本，原始识别结果不会被覆盖。</p>
+        </div>
+        <div class="page-head-actions">
+          <span class="badge" id="saveState"><span class="dot"></span>已自动保存</span>
+          <button class="btn btn-outline" onclick="AMCApp.toast('已导出 MusicXML（原型演示）')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+            导出
+          </button>
+          <button class="btn btn-primary" id="saveVersionBtn">保存为新版本</button>
+        </div>
+      </div>
+
+      <div class="toolstrip mb-4">
+        <button class="icon-btn" id="undoBtn" title="撤销 ⌘Z" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 8H4V4"/><path d="M4.5 8.5A8 8 0 1 1 5 16"/></svg>
+        </button>
+        <button class="icon-btn" id="redoBtn" title="重做 ⇧⌘Z" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16 8h4V4"/><path d="M19.5 8.5A8 8 0 1 0 19 16"/></svg>
+        </button>
+        <div class="sep-v"></div>
+        <button class="play-mini" id="zoomOut" title="缩小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.4 11h5.2"/></svg></button>
+        <span class="tiny muted mono" id="zoomVal">100%</span>
+        <button class="play-mini" id="zoomIn" title="放大"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8.4v5.2M8.4 11h5.2"/></svg></button>
+        <div class="sep-v"></div>
+        <button class="play-mini" id="playBtn" title="播放"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="play-mini" id="stopBtn" title="停止"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg></button>
+        <div class="sep-v"></div>
+        <span class="tool-label">校验</span>
+        <label class="switch" style="transform:scale(.85)">
+          <input type="checkbox" id="lowConfToggle" checked><span></span>
+        </label>
+        <span class="tiny muted">显示低置信度标记</span>
+        <div class="spacer"></div>
+        <span class="badge is-info">omr-piano v0.9.3</span>
+        <span class="badge">基于版本 v2 编辑</span>
+      </div>
+
+      <div class="editor-grid">
+
+        <!-- 左：页面 -->
+        <aside class="editor-left col" style="gap:12px">
+          <div class="card card-pad" style="padding:12px">
+            <div class="panel-title">页面</div>
+            <div class="thumb-list">
+              <div class="page-thumb is-active">
+                <span class="pt-num">P1</span>
+                <div id="thumb1" style="opacity:.55; width:170%; transform:rotate(-2deg)"></div>
+              </div>
+              <div class="page-thumb">
+                <span class="pt-num">P2</span>
+                <div id="thumb2" style="opacity:.55; width:170%; transform:rotate(-2deg) translateX(-6%)"></div>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="kv"><span class="k">原始文件</span><span class="v">2 张照片</span></div>
+            <button class="btn btn-sm btn-outline btn-block mt-2" onclick="AMCApp.toast('已打开原始文件对照（原型演示）')">对照原图</button>
+          </div>
+          <div class="card card-pad" style="padding:12px">
+            <div class="panel-title">快捷操作</div>
+            <div class="col" style="gap:7px; font-size:11.5px; color:var(--ink-3)">
+              <div class="row-between"><span>上/下小节</span><span class="row" style="gap:3px"><span class="kbd">←</span><span class="kbd">→</span></span></div>
+              <div class="row-between"><span>升高/降低半音</span><span class="row" style="gap:3px"><span class="kbd">↑</span><span class="kbd">↓</span></span></div>
+              <div class="row-between"><span>撤销 / 重做</span><span class="row" style="gap:3px"><span class="kbd">⌘Z</span></span></div>
+              <div class="row-between"><span>播放 / 暂停</span><span class="kbd">空格</span></div>
+              <div class="row-between"><span>删除音符</span><span class="kbd">Del</span></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 中：乐谱 -->
+        <section class="card" style="overflow:hidden">
+          <div class="card-head">
+            <h3>数字乐谱</h3>
+            <span class="sub">未保存改动 0</span>
+            <div class="right">
+              <span class="badge" id="selHint">未选中音符</span>
+            </div>
+          </div>
+          <div style="padding:12px; background:#f6f1e4">
+            <div class="sheet" id="sheetWrap" style="transform-origin: top center; transition: transform .18s">
+              <div class="sheet-title">
+                <div class="t">Minuet in G Major</div>
+                <div class="c">C. Petzold · BWV Anh. 114</div>
+              </div>
+              <div id="scoreHost"></div>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span class="badge is-warn"><span class="dot"></span><span id="lowCount">4 处待确认</span></span>
+            <span class="badge">8 小节 · 47 音符</span>
+            <div class="spacer"></div>
+            <span class="tiny muted">修改仅在本地草稿，保存后生成新版本</span>
+          </div>
+        </section>
+
+        <!-- 右：属性 -->
+        <aside class="col" style="gap:12px">
+          <section class="card" id="propCard">
+            <div class="card-head"><h3>音符属性</h3></div>
+            <div class="card-body" id="propBody"></div>
+          </section>
+          <section class="card card-pad" style="background:linear-gradient(180deg,#fffdf7,#f8f3e6)">
+            <div class="panel-title">识别信息</div>
+            <div class="kv"><span class="k">模型</span><span class="v mono small">omr-piano v0.9.3</span></div>
+            <div class="kv"><span class="k">平均置信度</span><span class="v">0.81</span></div>
+            <div class="kv"><span class="k">来源页面</span><span class="v">第 1 页</span></div>
+            <div class="kv"><span class="k">生成时间</span><span class="v small">12-17 20:58</span></div>
+            <button class="btn btn-sm btn-outline btn-block mt-3" onclick="location.href='score-verify.html'">回到原图校验</button>
+          </section>
+        </aside>
+      </div>
+
+      <div class="playbar mt-4" style="position:sticky; bottom:16px; z-index:20">
+        <button class="play-btn" id="playBtn2">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </button>
+        <button class="play-mini" id="prevBtn" title="上一小节"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5.5v13L9 12z"/><rect x="5" y="5.5" width="2.2" height="13" rx="1"/></svg></button>
+        <button class="play-mini" id="nextBtn" title="下一小节"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.5v13L15 12z"/><rect x="16.8" y="5.5" width="2.2" height="13" rx="1"/></svg></button>
+        <div class="bar-slot">
+          <div class="timeline" id="timeline"><div class="rail"></div><div class="fill" id="fill"></div><div class="head" id="headDot"></div></div>
+        </div>
+        <span class="time-code" id="timeCode">00:00 / 00:15</span>
+        <span class="badge" id="posBadge">第 1 小节</span>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/mock-data.js"></script>
+<script src="assets/js/score-engine.js"></script>
+<script>
+AMCApp.mountShell({
+  page: 'pieces',
+  crumb: [{ text: '我的曲目', href: 'pieces.html' }, { text: 'Minuet in G Major', href: 'piece-detail.html' }, { text: '编辑乐谱' }]
+});
+
+/* 深拷贝模型，编辑不影响全局数据 */
+const model = JSON.parse(JSON.stringify(AMC.score));
+const host = document.getElementById('scoreHost');
+let view = { notes: [], layout: [], refs: { notes: {}, bands: {}, measures: {} }, beatTotal: 0 };
+let selectedId = null;
+let zoom = 1;
+
+const NOTE_NAME = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const DUR_NAME = { 0.5: '八分音符', 1: '四分音符', 1.5: '附点四分', 2: '二分音符', 3: '附点二分', 4: '全音符' };
+
+function allNotes() {
+  const out = [];
+  model.measures.forEach(m => {
+    (m.treble || []).forEach(n => !n.rest && out.push({ note: n, m: m.n, staff: 'treble' }));
+    (m.bass || []).forEach(n => !n.rest && out.push({ note: n, m: m.n, staff: 'bass' }));
+  });
+  return out;
+}
+function findNote(id) { return allNotes().find(x => x.note.id === id); }
+
+function draw(keepSelection) {
+  const nv = Score.render(host, model, { perSystem: 4 });
+  Object.assign(view, nv);
+  if (keepSelection && selectedId) {
+    const el = view.refs.notes[selectedId];
+    if (el) el.classList.add('is-selected');
+  }
+  document.getElementById('lowCount').textContent =
+    `${allNotes().filter(x => x.note.confidence && x.note.confidence < 0.75).length} 处待确认`;
+}
+
+/* 撤销栈 */
+const history = []; let hIdx = -1;
+function snapshot() {
+  const s = JSON.stringify(model);
+  if (history[hIdx] === s) return;
+  history.splice(hIdx + 1);
+  history.push(s);
+  if (history.length > 50) history.shift();
+  hIdx = history.length - 1;
+  syncHistoryBtns();
+}
+function syncHistoryBtns() {
+  document.getElementById('undoBtn').disabled = hIdx <= 0;
+  document.getElementById('redoBtn').disabled = hIdx >= history.length - 1;
+}
+function undo() {
+  if (hIdx <= 0) return;
+  hIdx--;
+  restore(history[hIdx]);
+  AMCApp.toast('已撤销');
+}
+function redo() {
+  if (hIdx >= history.length - 1) return;
+  hIdx++;
+  restore(history[hIdx]);
+  AMCApp.toast('已重做');
+}
+function restore(s) {
+  const m = JSON.parse(s);
+  model.measures = m.measures;
+  draw(true);
+  renderProps();
+  syncHistoryBtns();
+  markDirty();
+}
+
+let saveTimer = null;
+function markDirty() {
+  const el = document.getElementById('saveState');
+  el.className = 'badge is-warn';
+  el.innerHTML = '<span class="dot"></span>有未保存改动';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    el.className = 'badge is-ok';
+    el.innerHTML = '<span class="dot"></span>已自动保存草稿';
+  }, 1400);
+}
+
+/* 属性面板 */
+function renderProps() {
+  const body = document.getElementById('propBody');
+  const hint = document.getElementById('selHint');
+  if (!selectedId) {
+    hint.textContent = '未选中音符';
+    body.innerHTML = `
+      <div class="empty" style="padding:22px 6px">
+        <div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+        <h4>选择乐谱中的一个音符</h4>
+        <p style="max-width:220px">可以修改音高、八度、时值与临时记号，也可以直接删除。</p>
+      </div>
+      <div class="hl-tip is-muted">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.4"/></svg>
+        <span>琥珀色圆点表示识别置信度偏低，建议对照原图确认后再修改。</span>
+      </div>`;
+    return;
+  }
+  const f = findNote(selectedId);
+  if (!f) { selectedId = null; renderProps(); return; }
+  const n = f.note;
+  hint.innerHTML = `已选中 <b>${n.step}${n.oct}</b> · 第 ${f.m} 小节`;
+  const conf = n.confidence || 0.98;
+  body.innerHTML = `
+    <div class="row-between" style="margin-bottom:12px">
+      <div>
+        <div style="font-size:19px; font-weight:650; letter-spacing:-.01em">${n.step}${n.oct}${n.alter === 1 ? '♯' : n.alter === -1 ? '♭' : ''}</div>
+        <div class="tiny muted">第 ${f.m} 小节 · ${f.staff === 'treble' ? '右手' : '左手'} · id ${n.id}</div>
+      </div>
+      <span class="badge ${conf < 0.75 ? 'is-warn' : 'is-ok'}">${conf.toFixed(2)}</span>
+    </div>
+
+    <div class="field mb-3">
+      <label class="label">音高</label>
+      <div class="row" style="gap:8px">
+        <select class="select" id="selStep">${NOTE_NAME.map(s => `<option${s === n.step ? ' selected' : ''}>${s}</option>`).join('')}</select>
+        <select class="select" id="selOct">${[2, 3, 4, 5, 6].map(o => `<option value="${o}"${o === n.oct ? ' selected' : ''}>${o}</option>`).join('')}</select>
+      </div>
+    </div>
+
+    <div class="field mb-3">
+      <label class="label">临时记号</label>
+      <div class="seg" id="segAcc">
+        <button data-acc="-1" class="${n.alter === -1 ? 'is-active' : ''}">♭ 降</button>
+        <button data-acc="0" class="${!n.alter ? 'is-active' : ''}">♮ 还原</button>
+        <button data-acc="1" class="${n.alter === 1 ? 'is-active' : ''}">♯ 升</button>
+      </div>
+    </div>
+
+    <div class="field mb-3">
+      <label class="label">时值</label>
+      <select class="select" id="selDur">
+        ${Object.keys(DUR_NAME).map(d => `<option value="${d}"${Math.abs(n.dur - d) < 0.01 ? ' selected' : ''}>${DUR_NAME[d]}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="field mb-3">
+      <div class="row-between"><label class="label">识别置信度</label><span class="tiny muted">${conf < 0.75 ? '低于阈值 0.75' : '可信'}</span></div>
+      <div class="progress" style="height:6px"><i style="width:${conf * 100}%; ${conf < 0.75 ? 'background:var(--warn)' : 'background:var(--teal)'}"></i></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="kv"><span class="k">所属版本</span><span class="v">v2 · AI 初始识别</span></div>
+    <div class="kv"><span class="k">来源页面</span><span class="v">第 1 页</span></div>
+    <div class="kv"><span class="k">音分位置</span><span class="v mono small">x 412 · y 208</span></div>
+
+    <div class="row mt-4" style="gap:8px">
+      <button class="btn btn-sm btn-outline" id="auditionBtn" style="flex:1">试听此音</button>
+      <button class="btn btn-sm btn-danger-ghost" id="delNoteBtn">删除</button>
+    </div>`;
+
+  document.getElementById('selStep').onchange = (e) => mutate(() => { n.step = e.target.value; });
+  document.getElementById('selOct').onchange = (e) => mutate(() => { n.oct = +e.target.value; });
+  document.getElementById('selDur').onchange = (e) => mutate(() => { n.dur = parseFloat(e.target.value); n.dotted = n.dur === 1.5 || n.dur === 3; });
+  document.getElementById('segAcc').onclick = (e) => {
+    const b = e.target.closest('[data-acc]');
+    if (!b) return;
+    mutate(() => { n.alter = +b.dataset.acc || 0; });
+  };
+  document.getElementById('auditionBtn').onclick = () => {
+    Score.Sound.play(n.step, n.oct, n.alter, 0.8);
+    const el = view.refs.notes[n.id];
+    if (el) { el.classList.add('is-playing'); setTimeout(() => el.classList.remove('is-playing'), 500); }
+  };
+  document.getElementById('delNoteBtn').onclick = () => {
+    mutate(() => {
+      const m = model.measures.find(x => x.n === f.m);
+      const arr = f.staff === 'treble' ? m.treble : m.bass;
+      const i = arr.indexOf(n);
+      if (i >= 0) arr.splice(i, 1);
+    }, true);
+    selectedId = null;
+    renderProps();
+  };
+}
+
+function mutate(fn, clearSel) {
+  fn();
+  draw(!clearSel);
+  snapshot();
+  renderProps();
+  markDirty();
+}
+
+/* 选择音符 */
+host.addEventListener('click', (e) => {
+  const g = e.target.closest('.note');
+  if (!g) return;
+  selectedId = g.dataset.n;
+  document.querySelectorAll('.note').forEach(n => n.classList.remove('is-selected'));
+  g.classList.add('is-selected');
+  renderProps();
+});
+
+/* 播放 */
+const player = Score.Player(host, model, view, { sound: true });
+const fill = document.getElementById('fill');
+const headDot = document.getElementById('headDot');
+const timeCode = document.getElementById('timeCode');
+const playBtns = [document.getElementById('playBtn'), document.getElementById('playBtn2')];
+
+function setPlayUI(on) {
+  const ico = on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  playBtns[0].innerHTML = ico;
+  playBtns[1].innerHTML = ico;
+  playBtns[1].classList.toggle('is-playing', on);
+}
+player.on('state', setPlayUI);
+player.on('time', (t) => {
+  const r = t.total ? t.t / t.total : 0;
+  fill.style.width = (r * 100) + '%';
+  headDot.style.left = (r * 100) + '%';
+  timeCode.textContent = `${AMCApp.fmt.mmss(t.t)} / ${AMCApp.fmt.mmss(t.total)}`;
+});
+player.on('measure', (mn) => { if (mn) document.getElementById('posBadge').textContent = `第 ${mn} 小节`; });
+playBtns.forEach(b => b.onclick = () => player.state.playing ? player.pause() : player.play());
+document.getElementById('stopBtn').onclick = () => player.stop();
+document.getElementById('timeline').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  player.seekRatio((e.clientX - r.left) / r.width);
+};
+
+let curMeasure = 1;
+player.on('measure', (mn) => { if (mn) curMeasure = mn; });
+document.getElementById('prevBtn').onclick = () => { player.seekMeasure(Math.max(1, curMeasure - 1)); };
+document.getElementById('nextBtn').onclick = () => { player.seekMeasure(Math.min(8, curMeasure + 1)); };
+
+/* 缩放 */
+function applyZoom() {
+  document.getElementById('sheetWrap').style.transform = `scale(${zoom})`;
+  document.getElementById('zoomVal').textContent = Math.round(zoom * 100) + '%';
+}
+document.getElementById('zoomIn').onclick = () => { zoom = Math.min(1.4, zoom + 0.1); applyZoom(); };
+document.getElementById('zoomOut').onclick = () => { zoom = Math.max(0.8, zoom - 0.1); applyZoom(); };
+
+/* 撤销 / 重做 */
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('redoBtn').onclick = redo;
+
+/* 低置信度标记开关 */
+document.getElementById('lowConfToggle').onchange = (e) => {
+  document.querySelectorAll('.conf-flag').forEach(f => { f.style.display = e.target.checked ? '' : 'none'; });
+  document.querySelectorAll('.measure-warn-band').forEach(b => { b.style.display = e.target.checked ? '' : 'none'; });
+};
+
+/* 键盘 */
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    e.shiftKey ? redo() : undo();
+    return;
+  }
+  if (e.key === ' ' || e.code === 'Space') {
+    e.preventDefault();
+    player.state.playing ? player.pause() : player.play();
+    return;
+  }
+  const list = allNotes();
+  if (!list.length) return;
+  if (!selectedId) { selectedId = list[0].note.id; draw(true); document.querySelector(`.note[data-n="${selectedId}"]`)?.classList.add('is-selected'); renderProps(); return; }
+  const i = list.findIndex(x => x.note.id === selectedId);
+  const pick = (k) => {
+    const t = list[(k + list.length) % list.length];
+    selectedId = t.note.id;
+    draw(true);
+    renderProps();
+  };
+  if (e.key === 'ArrowRight') { e.preventDefault(); pick(i + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); pick(i - 1); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    const f = list[i]; if (!f) return;
+    mutate(() => {
+      const n = f.note;
+      const order = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      let pc = order.indexOf(n.step + (n.alter === 1 ? '#' : ''));
+      if (pc < 0) pc = NOTE_NAME.indexOf(n.step);
+      pc += e.key === 'ArrowUp' ? 1 : -1;
+      let oct = n.oct;
+      if (pc > 11) { pc = 0; oct++; }
+      if (pc < 0) { pc = 11; oct--; }
+      const nm = order[pc];
+      n.step = nm[0];
+      n.alter = nm[1] === '#' ? 1 : 0;
+      n.oct = oct;
+    });
+  } else if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    document.getElementById('delNoteBtn')?.click();
+  }
+});
+
+/* 保存版本 */
+document.getElementById('saveVersionBtn').onclick = () => {
+  AMCApp.confirm({
+    title: '保存为新的乐谱版本？',
+    desc: '将生成「用户修订版本 v3」，并记录改动摘要与识别参数。历史练习记录仍绑定原版本。',
+    okText: '保存版本',
+    onOk: () => {
+      AMCApp.toast('已保存用户修订版本 v3');
+      const el = document.getElementById('saveState');
+      el.className = 'badge is-ok';
+      el.innerHTML = '<span class="dot"></span>已保存 v3';
+    }
+  });
+};
+
+/* 初始化 */
+draw(false);
+snapshot();
+renderProps();
+applyZoom();
+
+/* 左侧缩略图 */
+document.getElementById('thumb1').innerHTML = AMCApp.staffThumb(4);
+document.getElementById('thumb2').innerHTML = AMCApp.staffThumb(9);
+</script>
+</body>
+</html>

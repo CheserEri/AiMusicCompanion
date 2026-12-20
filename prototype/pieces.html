@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的曲目 · AI Music Companion</title>
+<link rel="stylesheet" href="assets/css/font.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="shell">
+  <main class="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">曲目库</div>
+          <h1 class="page-title">我的曲目 <span class="muted" style="font-weight:500; font-size:17px">6</span></h1>
+          <p class="page-desc">曲目是核心对象：原始资源、识别版本、演奏与练习记录都挂在它下面。</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-outline" onclick="AMCApp.toast('已按最近打开排序')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 6h17M6.5 12h11M10 18h4"/></svg>
+            排序
+          </button>
+          <button class="btn btn-primary" onclick="location.href='import.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            导入乐谱
+          </button>
+        </div>
+      </div>
+
+      <div class="row-between mb-4" style="gap:14px; flex-wrap:wrap">
+        <div class="chip-row" id="filterRow">
+          <button class="chip is-active" data-f="all">全部 6</button>
+          <button class="chip" data-f="confirmed">已确认 3</button>
+          <button class="chip" data-f="to_verify">待校验 1</button>
+          <button class="chip" data-f="running">识别中 1</button>
+          <button class="chip" data-f="failed">识别失败 1</button>
+        </div>
+        <div class="row" style="gap:8px">
+          <label class="search" style="min-width:200px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="q" placeholder="搜索曲名 / 作曲家">
+          </label>
+          <div class="btn-group" id="viewToggle">
+            <button class="is-active" data-view="grid" title="网格视图">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+            </button>
+            <button data-view="list" title="列表视图">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gridView" class="grid g3"></div>
+      <div id="listView" class="card" style="display:none; overflow:hidden">
+        <div class="piece-row" style="background:var(--surface-2); font-size:11px; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; cursor:default">
+          <span>缩略</span><span>曲目</span><span>状态</span><span>最近打开</span><span>学习状态</span><span></span>
+        </div>
+        <div id="listBody"></div>
+      </div>
+
+      <div class="grid g3 mt-4" style="grid-template-columns:repeat(3, minmax(0,1fr))">
+        <button class="dropzone" style="grid-column:1/-1; display:flex; gap:16px; align-items:center; text-align:left" onclick="location.href='import.html'">
+          <span class="dz-ico" style="margin:0; width:46px; height:46px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+          </span>
+          <span style="flex:1">
+            <span class="strong" style="display:block; font-size:14px">新建曲目 · 上传图片或 PDF 乐谱</span>
+            <span class="tiny muted">识别完成后会出现在这里；原始文件与识别结果分别保存为独立版本</span>
+          </span>
+          <span class="btn btn-outline btn-sm">选择文件</span>
+        </button>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/mock-data.js"></script>
+<script>
+AMCApp.mountShell({ page: 'pieces', crumb: [{ text: '我的曲目' }] });
+
+const BADGE = {
+  confirmed: ['is-ok', '已确认'],
+  to_verify: ['is-warn', '待校验'],
+  running: ['is-info is-live', '识别中'],
+  failed: ['is-danger', '识别失败']
+};
+
+let state = { filter: 'all', q: '', view: 'grid' };
+const favs = new Set(AMC.pieces.filter(p => p.fav).map(p => p.id));
+
+function filtered() {
+  return AMC.pieces.filter(p => {
+    if (state.filter !== 'all' && p.status !== state.filter) return false;
+    const q = state.q.trim().toLowerCase();
+    if (q && !(p.title.toLowerCase().includes(q) || p.titleZh.includes(q) || p.composer.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function card(p, i) {
+  const [cls, txt] = BADGE[p.status] || ['', '已归档'];
+  return `<article class="piece-card" data-id="${p.id}">
+    <div class="piece-thumb">
+      <div class="mini-score">${AMCApp.staffThumb(i + 3)}</div>
+      <div class="piece-badges">
+        <span class="badge ${cls}">${p.status === 'running' ? `${txt} ${p.statusText.replace(/[^\d%]/g, '')}` : txt}</span>
+        ${p.learning !== '未开始' ? `<span class="badge">${p.learning}</span>` : ''}
+      </div>
+      <button class="piece-fav ${favs.has(p.id) ? 'is-on' : ''}" data-fav="${p.id}" title="收藏">
+        <svg viewBox="0 0 24 24" fill="${favs.has(p.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.8 2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.9l5.9-.8z"/></svg>
+      </button>
+    </div>
+    <div class="piece-body">
+      <div class="piece-name truncate">${p.title}</div>
+      <div class="piece-sub truncate">${p.titleZh} · ${p.composer}</div>
+      <div class="piece-meta">
+        <span>${p.instrument}</span><span style="opacity:.4">·</span>
+        <span>${p.difficulty}</span><span style="opacity:.4">·</span>
+        <span>${p.pages} 页</span>
+        <span class="spacer"></span>
+        <span class="nowrap">${p.lastOpen}</span>
+      </div>
+    </div>
+  </article>`;
+}
+
+function row(p, i) {
+  const [cls, txt] = BADGE[p.status] || ['', '已归档'];
+  return `<div class="piece-row" data-id="${p.id}">
+    <div class="thumb-sm"><div class="mini-score">${AMCApp.staffThumb(i + 7)}</div></div>
+    <div style="min-width:0">
+      <div class="serif truncate" style="font-size:14px">${p.title}</div>
+      <div class="tiny muted truncate">${p.titleZh} · ${p.composer}</div>
+    </div>
+    <div><span class="badge ${cls}">${txt}</span></div>
+    <div class="tiny muted">${p.lastOpen}</div>
+    <div class="tiny">${p.learning}</div>
+    <button class="icon-btn" style="width:28px;height:28px;border:0;box-shadow:none;background:none" data-del="${p.id}" title="删除">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l1 12.2h9L17.5 7"/></svg>
+    </button>
+  </div>`;
+}
+
+function paint() {
+  const list = filtered();
+  const gv = document.getElementById('gridView');
+  const lv = document.getElementById('listView');
+  if (!list.length) {
+    gv.style.display = 'block';
+    gv.className = 'card';
+    gv.innerHTML = `<div class="empty">
+      <div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></div>
+      <h4>没有匹配的曲目</h4>
+      <p>换个关键词，或清除筛选条件。也可以直接上传一份新的乐谱。</p>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('q').value='';state.q='';state.filter='all';document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('is-active',c.dataset.f==='all'));paint()">清除筛选</button>
+    </div>`;
+    lv.style.display = 'none';
+    return;
+  }
+  gv.className = 'grid g3';
+  gv.style.display = state.view === 'grid' ? '' : 'none';
+  lv.style.display = state.view === 'list' ? '' : 'none';
+  gv.innerHTML = list.map(card).join('');
+  document.getElementById('listBody').innerHTML = list.map(row).join('');
+}
+
+paint();
+
+document.getElementById('filterRow').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  state.filter = b.dataset.f;
+  document.querySelectorAll('#filterRow .chip').forEach(c => c.classList.toggle('is-active', c === b));
+  paint();
+});
+document.getElementById('q').addEventListener('input', (e) => { state.q = e.target.value; paint(); });
+document.getElementById('viewToggle').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-view]');
+  if (!b) return;
+  state.view = b.dataset.view;
+  document.querySelectorAll('#viewToggle button').forEach(x => x.classList.toggle('is-active', x === b));
+  paint();
+});
+
+document.addEventListener('click', (e) => {
+  const fav = e.target.closest('[data-fav]');
+  if (fav) {
+    e.stopPropagation();
+    const id = fav.dataset.fav;
+    if (favs.has(id)) { favs.delete(id); AMCApp.toast('已取消收藏'); }
+    else { favs.add(id); AMCApp.toast('已加入收藏'); }
+    paint();
+    return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    const p = AMC.pieces.find(x => x.id === del.dataset.del);
+    AMCApp.confirm({
+      title: `删除《${p.titleZh}》？`,
+      desc: '将同时删除原始文件、全部乐谱版本、自动演奏记录与关联数据。此操作不可撤销。',
+      okText: '删除曲目', danger: true,
+      onOk: () => AMCApp.toast('已提交删除任务，可在「设置 · 数据操作」查看进度', 'warn')
+    });
+    return;
+  }
+  const item = e.target.closest('[data-id]');
+  if (item) {
+    const p = AMC.pieces.find(x => x.id === item.dataset.id);
+    if (p.status === 'to_verify') location.href = 'score-verify.html';
+    else if (p.status === 'running' || p.status === 'failed') location.href = 'import.html';
+    else location.href = 'piece-detail.html';
+  }
+});
+</script>
+</body>
+</html>
